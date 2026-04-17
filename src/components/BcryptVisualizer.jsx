@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Pause, ChevronRight, ChevronLeft, ShieldCheck, Fingerprint, Cpu, Database, Laptop, CheckCircle2, Circle, Loader2 } from 'lucide-react';
 
 export default function BcryptFlowVisualizer() {
   const [step, setStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [userInput, setUserInput] = useState('admin123');
-  const [isHovering, setIsHovering] = useState(null);
 
   const STEP_DURATION = 5000;
 
@@ -14,30 +12,30 @@ export default function BcryptFlowVisualizer() {
     {
       id: 'frontend',
       title: "Plaintext Ingress",
-      icon: <Laptop size={18} />,
-      explanation: "The user submits their raw password. The frontend transmits this directly to the authentication API over TLS.",
-      codeLog: `POST /api/login\nPayload: { "pass": "${userInput}" }`
+      icon: <Laptop size={20} />,
+      color: "#F472B6", // Pink
+      explanation: "The user submits their raw password ('admin123') via a secure form. The frontend transmits this directly to the authentication API."
     },
     {
       id: 'api',
       title: "Cryptographic Salting",
-      icon: <Fingerprint size={18} />,
-      explanation: "A highly unique 128-bit cryptographic Salt is generated and fused. Identical passwords yield entirely different outputs.",
-      codeLog: `const salt = generateSalt(128);\n// result: "jX$89Lp!2zQ.wRk"`
+      icon: <Fingerprint size={20} />,
+      color: "#60A5FA", // Blue
+      explanation: "Before mathematical hashing, the Gateway generates a highly unique 128-bit cryptographic Salt. This ensures identical passwords yield entirely different outputs."
     },
     {
       id: 'crypto',
-      title: "Blowfish Engine",
-      icon: <Cpu size={18} />,
-      explanation: "The engine forcefully processes the salted text through 1,024 iterative limits. This artificial slowdown neutralizes hardware brute-force attacks.",
-      codeLog: `await bcrypt.hash("${userInput}", salt, 10)\n// Processing 1,024 rounds...`
+      title: "Engine Expansion",
+      icon: <Cpu size={20} />,
+      color: "#C084FC", // Purple
+      explanation: "The engine forcefully processes the salted text through 1,024 iterative loops. This artificial slowdown neutralizes hardware brute-force attacks."
     },
     {
       id: 'db',
-      title: "Vault Persistence",
-      icon: <Database size={18} />,
-      explanation: "The 60-character Bcrypt master string is committed to the database. The original plaintext is completely wiped from server memory.",
-      codeLog: `INSERT INTO users (hash)\nVALUES ("$2b$10$jX$89LpsuS...4X2QvY.9zB")\n// Plaintext destroyed.`
+      title: "Vault Archival",
+      icon: <Database size={20} />,
+      color: "#34D399", // Green
+      explanation: "The server saves the unified 60-character Bcrypt master string into the vault. The original plaintext is completely wiped from server memory."
     }
   ];
 
@@ -47,133 +45,127 @@ export default function BcryptFlowVisualizer() {
       setStep((prev) => (prev >= flowData.length - 1 ? 0 : prev + 1));
     }, STEP_DURATION);
     return () => clearInterval(timer);
-  }, [isPlaying, step, userInput]);
+  }, [isPlaying, step]);
 
   const handleManual = (n) => { setStep(n); setIsPlaying(false); };
 
-  const Connector = ({ isDone, isAnimating }) => (
-    <div style={{ width: '1px', height: '40px', background: '#333', position: 'relative' }}>
-       {isDone && <div style={{ position: 'absolute', inset: 0, background: '#fff', boxShadow: `0 0 10px #fff` }} />}
+  const Connector = ({ isDone, isAnimating, startColor, endColor }) => (
+    <div style={{ width: '2px', height: '40px', background: 'rgba(255,255,255,0.03)', position: 'relative' }}>
+       {isDone && <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(to bottom, ${startColor}, ${endColor})`, boxShadow: `0 0 10px ${endColor}50` }} />}
+       
        {isAnimating && (
-          <motion.div initial={{ height: 0 }} animate={{ height: '100%' }} transition={{ duration: 0.8, ease: 'linear' }}
-            style={{ position: 'absolute', top: 0, width: '100%', background: '#fff', boxShadow: `0 0 15px #fff` }} />
+          <motion.div 
+            initial={{ height: 0 }} animate={{ height: '100%' }} transition={{ duration: 1.0, ease: 'linear' }}
+            style={{ position: 'absolute', top: 0, width: '100%', background: `linear-gradient(to bottom, ${startColor}, ${endColor})`, boxShadow: `0 0 15px ${endColor}` }}
+          />
        )}
+
        {isAnimating && (
-          <motion.div initial={{ y: 0 }} animate={{ y: 40 }} transition={{ duration: 0.8, ease: 'linear' }}
-            style={{ position: 'absolute', top: 0, left: '-3px', width: '7px', height: '7px', borderRadius: '50%', background: '#fff', boxShadow: `0 0 15px #fff` }} />
+          <motion.div 
+            initial={{ y: 0 }} animate={{ y: 40 }} transition={{ duration: 1.0, ease: 'linear' }}
+            style={{ position: 'absolute', top: 0, left: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: '#fff', boxShadow: `0 0 20px ${endColor}, 0 0 10px #fff` }}
+          />
        )}
     </div>
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%', maxWidth: '1400px', margin: '0 auto', fontFamily: '"Inter", sans-serif' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem', width: '100%', maxWidth: '1400px', margin: '0 auto', height: 'calc(100vh - 80px)', minHeight: '650px' }}>
       
-      {/* Vercel Style Header / Controls */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '1rem', borderBottom: '1px solid #333' }}>
-         <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-            <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#fff', color: '#000', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-               <ShieldCheck size={18} />
-            </div>
-            <div>
-               <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: '#EDEDED' }}>Bcrypt Authentication</h3>
-               <div style={{ color: '#888', fontSize: '0.75rem' }}>Interactive System Architecture</div>
-            </div>
-         </div>
-
-         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: '#0A0A0A', padding: '0.3rem', borderRadius: '6px', border: '1px solid #333' }}>
-             <button onClick={() => handleManual(Math.max(0, step - 1))} disabled={step === 0} style={{ border: 'none', padding: '0.4rem', background: 'transparent', cursor: step === 0 ? 'not-allowed' : 'pointer' }}><ChevronLeft size={16} color="#888" /></button>
-             <button onClick={() => setIsPlaying(!isPlaying)} style={{ border: 'none', background: 'transparent', color: '#EDEDED', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', minWidth: '80px', justifyContent: 'center' }}>
-                 {isPlaying ? <><Pause size={14} /> Pause</> : <><Play size={14} /> Play</>}
+      {/* Top Controls */}
+      <div style={{ display: 'flex', justifyContent: 'center' }}>
+         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(20,20,20,0.8)', padding: '0.4rem', borderRadius: '100px', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(10px)', boxShadow: '0 10px 40px rgba(0,0,0,0.5)' }}>
+             <button className="btn" onClick={() => handleManual(Math.max(0, step - 1))} disabled={step === 0} style={{ border: 'none', padding: '0.5rem', background: 'transparent' }}><ChevronLeft size={18} color="#aaa" /></button>
+             <button className="btn" onClick={() => setIsPlaying(!isPlaying)} style={{ padding: '0.5rem 1.5rem', borderRadius: '100px', width: '120px', display: 'flex', justifyContent: 'center', background: 'linear-gradient(135deg, #fff, #ddd)', color: '#000', fontWeight: 700, boxShadow: '0 4px 15px rgba(255,255,255,0.2)' }}>
+                 {isPlaying ? <><Pause size={16} /> Pause</> : <><Play size={16} /> Play</>}
              </button>
-             <button onClick={() => handleManual(Math.min(flowData.length - 1, step + 1))} disabled={step === flowData.length - 1} style={{ border: 'none', padding: '0.4rem', background: 'transparent', cursor: step === flowData.length - 1 ? 'not-allowed' : 'pointer' }}><ChevronRight size={16} color="#888" /></button>
+             <button className="btn" onClick={() => handleManual(Math.min(flowData.length - 1, step + 1))} disabled={step === flowData.length - 1} style={{ border: 'none', padding: '0.5rem', background: 'transparent' }}><ChevronRight size={18} color="#aaa" /></button>
          </div>
       </div>
 
-      {/* Pure Vercel Minimalist Layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) minmax(320px, 1.2fr) minmax(380px, 1.5fr)', gap: '1.5rem', minHeight: '600px' }}>
+      {/* 3-Column Glassmorphic Architecture */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) minmax(320px, 1.2fr) minmax(350px, 1.2fr)', gap: '1.5rem', flex: 1 }}>
         
-        {/* COLUMN 1: Interactive Browser */}
-        <div style={{ background: '#000', borderRadius: '12px', border: '1px solid #333', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.5)' }}>
-           <div style={{ padding: '0.6rem 1rem', background: '#0A0A0A', borderBottom: '1px solid #333', display: 'flex', gap: '6px' }}>
-              <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#333' }} />
-              <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#333' }} />
-              <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#333' }} />
+        {/* COLUMN 1: Frontend Simulation */}
+        <div style={{ background: 'linear-gradient(180deg, #111 0%, #050505 100%)', borderRadius: '24px', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.5)' }}>
+           <div style={{ padding: '0.8rem 1rem', background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', gap: '6px' }}>
+              <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#EF4444' }} />
+              <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#F59E0B' }} />
+              <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#10B981' }} />
            </div>
            
-           <div style={{ padding: '2rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <div>
-                 <h2 style={{ color: '#EDEDED', fontSize: '1.1rem', margin: '0 0 0.2rem 0', fontWeight: 600 }}>Secure Login</h2>
-                 <p style={{ color: '#888', fontSize: '0.85rem', margin: 0 }}>Try typing a custom password.</p>
+           <div style={{ padding: '2rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '1.5rem' }}>
+              <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
+                 <div style={{ width: '60px', height: '60px', margin: '0 auto 1rem auto', borderRadius: '16px', background: 'linear-gradient(135deg, #F472B620, #60A5FA20)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(255,255,255,0.1)' }}>
+                    <ShieldCheck size={32} color={step >= 3 ? '#10B981' : '#fff'} />
+                 </div>
+                 <h2 style={{ color: '#fff', fontSize: '1.2rem', margin: 0, fontWeight: 700 }}>Workspace Secure</h2>
+                 <p style={{ color: '#888', fontSize: '0.8rem', marginTop: '0.5rem' }}>Acme Internal Portal</p>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                 <div>
-                    <div style={{ color: '#888', fontSize: '0.75rem', marginBottom: '0.4rem', fontWeight: 500 }}>Email Address</div>
-                    <div style={{ padding: '0.8rem', background: '#0A0A0A', border: '1px solid #333', borderRadius: '6px', color: '#888', fontSize: '0.9rem' }}>user@acme.com</div>
-                 </div>
-                 
-                 {/* TRUE INTERACTION: Input updates backend logs live */}
-                 <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                       <div style={{ color: '#888', fontSize: '0.75rem', fontWeight: 500 }}>Password</div>
-                       {step > 0 && <div style={{ color: '#EF4444', fontSize: '0.65rem', textTransform: 'uppercase' }}>Locked during transmit</div>}
-                    </div>
-                    <input 
-                       type="text" 
-                       value={userInput}
-                       onChange={(e) => {
-                          setUserInput(e.target.value);
-                          setIsPlaying(false);
-                          setStep(0); // Reset to beginning to show the new transmission
-                       }}
-                       disabled={step > 0}
-                       style={{ width: '100%', padding: '0.8rem', background: step > 0 ? '#0A0A0A' : '#111', border: step === 0 ? '1px solid #666' : '1px solid #333', borderRadius: '6px', color: '#EDEDED', fontFamily: 'monospace', fontSize: '0.9rem', outline: 'none', transition: 'all 0.2s', opacity: step > 0 ? 0.6 : 1 }}
-                    />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                 <div style={{ padding: '0.8rem', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '8px', color: '#888', fontSize: '0.85rem' }}>user@acme.com</div>
+                 <div style={{ padding: '0.8rem', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '8px', color: '#fff', fontFamily: 'monospace', fontSize: '0.9rem', display: 'flex', alignItems: 'center' }}>
+                    {step === 0 ? <>admin123 <motion.div animate={{ opacity: [1,0] }} transition={{ repeat: Infinity, duration: 0.8 }} style={{ width: 6, height: 15, background: '#F472B6', marginLeft: '2px' }} /></> : "••••••••"}
                  </div>
               </div>
 
-              <button 
-                 onClick={() => { setIsPlaying(true); setStep(0); }}
-                 style={{ width: '100%', padding: '0.8rem', background: step >= 3 ? '#10B981' : (step === 0 ? '#EDEDED' : '#0A0A0A'), color: step === 0 ? '#000' : (step >= 3 ? '#000' : '#888'), border: step > 0 && step < 3 ? '1px solid #333' : 'none', borderRadius: '6px', fontWeight: 600, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem', transition: 'all 0.3s ease', marginTop: '1rem', cursor: step === 0 ? 'pointer' : 'default' }}>
-                 {step === 0 ? "Sign In" : step >= 3 ? "Authenticated ✔" : <><Loader2 size={16} className="spin" /> Processing Backend...</>}
+              <button style={{ width: '100%', padding: '0.8rem', background: step >= 3 ? 'linear-gradient(135deg, #10B981, #059669)' : (step === 0 ? 'linear-gradient(135deg, #3B82F6, #2563EB)' : 'linear-gradient(135deg, #333, #222)'), color: '#fff', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', fontWeight: 600, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem', transition: 'all 0.4s ease', marginTop: '0.5rem', boxShadow: step === 0 ? '0 10px 20px rgba(59, 130, 246, 0.4)' : 'none' }}>
+                 {step === 0 ? "Transmit Credentials" : step >= 3 ? "Authentication Verified" : <><Loader2 size={16} className="spin" /> Sending...</>}
               </button>
            </div>
         </div>
 
-        {/* COLUMN 2: Minimalist Interactive Topology */}
-        <div style={{ background: '#000', borderRadius: '12px', border: '1px solid #333', position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyItems: 'center', padding: '2rem 0' }}>
-           <div style={{ position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(#111 1px, transparent 1px), linear-gradient(90deg, #111 1px, transparent 1px)', backgroundSize: '30px 30px', opacity: 0.3 }} />
+        {/* COLUMN 2: Gradient Flowchart Topology */}
+        <div style={{ background: 'linear-gradient(180deg, #0A0A0A 0%, #000 100%)', borderRadius: '24px', border: '1px solid rgba(255,255,255,0.08)', position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0 0 50px rgba(0,0,0,0.8)' }}>
+           
+           {/* Gorgeous Ambient Orbs tied to active step */}
+           <div style={{ position: 'absolute', top: '10%', left: '50%', transform: 'translate(-50%, 0)', width: '200px', height: '200px', background: flowData[step].color, opacity: 0.15, filter: 'blur(80px)', transition: 'all 1s ease' }} />
+           <div style={{ position: 'absolute', bottom: '10%', left: '50%', transform: 'translate(-50%, 0)', width: '250px', height: '250px', background: step > 0 ? flowData[step-1].color : 'transparent', opacity: 0.1, filter: 'blur(60px)', transition: 'all 1s ease' }} />
 
-           <div style={{ position: 'relative', zIndex: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', height: '100%' }}>
+           <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)', backgroundSize: '30px 30px' }} />
+
+           <div style={{ position: 'relative', zIndex: 10, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               {flowData.map((node, i) => {
                  const isActive = step === i;
-                 const isHovered = isHovering === i;
+                 const isDone = step > i;
 
                  return (
                     <React.Fragment key={node.id}>
+                       
+                       {/* The Beautiful Gradient Glass Card */}
                        <motion.div 
-                          onHoverStart={() => setIsHovering(i)} onHoverEnd={() => setIsHovering(null)}
-                          onClick={() => handleManual(i)}
                           animate={{ 
-                             borderColor: isActive ? '#fff' : (isHovered ? '#666' : '#333'),
-                             background: isActive ? '#0A0A0A' : '#000',
-                             boxShadow: isActive ? `0 0 30px rgba(255,255,255,0.1), inset 0 0 10px rgba(255,255,255,0.05)` : 'none'
+                             borderColor: isActive ? node.color : 'rgba(255,255,255,0.05)',
+                             boxShadow: isActive ? `0 20px 40px ${node.color}20, inset 0 0 15px ${node.color}15` : '0 10px 20px rgba(0,0,0,0.5)',
+                             scale: isActive ? 1.05 : 1,
+                             y: isActive ? -5 : 0
                           }}
-                          transition={{ duration: 0.2 }}
+                          transition={{ delay: isActive && i > 0 ? 1.0 : 0, duration: 0.4, type: 'spring' }}
                           style={{
-                             padding: '0.8rem 1rem', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '1rem',
-                             width: '260px', border: '1px solid #333', cursor: 'pointer', zIndex: 2
+                             background: isActive ? `linear-gradient(135deg, ${node.color}15 0%, rgba(10,10,10,0.95) 100%)` : `linear-gradient(135deg, rgba(20,20,20,0.8) 0%, rgba(5,5,5,0.9) 100%)`,
+                             padding: '1.2rem', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '1rem',
+                             width: '260px', border: '1px solid', backdropFilter: 'blur(10px)',
+                             transformStyle: 'preserve-3d'
                           }}
                        >
-                          <div style={{ color: isActive ? '#fff' : '#888', display: 'flex' }}>{node.icon}</div>
+                          <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: isActive ? `linear-gradient(135deg, ${node.color}80, ${node.color}20)` : 'rgba(255,255,255,0.03)', display: 'flex', justifyContent: 'center', alignItems: 'center', color: isActive ? '#fff' : '#666', border: isActive ? `1px solid ${node.color}` : '1px solid transparent', boxShadow: isActive ? `0 0 15px ${node.color}50` : 'none', transition: 'all 0.4s ease' }}>
+                             {node.icon}
+                          </div>
                           <div>
-                             <div style={{ color: isActive ? '#EDEDED' : '#888', fontSize: '0.9rem', fontWeight: 600 }}>{node.title}</div>
-                             <div style={{ color: '#555', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Node {i + 1}</div>
+                             <div style={{ color: isActive ? node.color : '#666', fontSize: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 800 }}>Phase {i + 1}</div>
+                             <div style={{ color: isActive ? '#fff' : '#aaa', fontSize: '0.9rem', fontWeight: 700 }}>{node.title}</div>
                           </div>
                        </motion.div>
 
+                       {/* The explicit line connecting directly to the next card */}
                        {i < flowData.length - 1 && (
-                          <Connector isDone={step > i + 1} isAnimating={step === i + 1} />
+                          <Connector 
+                             isDone={step > i + 1} 
+                             isAnimating={step === i + 1} 
+                             startColor={flowData[i].color}
+                             endColor={flowData[i+1].color} 
+                          />
                        )}
                     </React.Fragment>
                  );
@@ -181,52 +173,59 @@ export default function BcryptFlowVisualizer() {
            </div>
         </div>
 
-        {/* COLUMN 3: Clickable Code Trace Accordion */}
-        <div style={{ background: '#000', borderRadius: '12px', border: '1px solid #333', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-           <div style={{ padding: '1rem', borderBottom: '1px solid #333', background: '#0A0A0A' }}>
-              <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', color: '#888', letterSpacing: '0.05em', fontWeight: 600 }}>Real-Time Diagnostics</div>
-              <div style={{ color: '#EDEDED', fontSize: '1rem', fontWeight: 600 }}>Execution Trace Log</div>
+        {/* COLUMN 3: Gradient Accordion Sidebar */}
+        <div style={{ background: 'linear-gradient(180deg, #111 0%, #050505 100%)', borderRadius: '24px', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.5)' }}>
+           <div style={{ padding: '1.5rem', background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+              <h3 style={{ color: '#fff', fontSize: '1.1rem', margin: 0, fontWeight: 800, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                 <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10B981', boxShadow: '0 0 10px #10B981' }} />
+                 Execution Trace
+              </h3>
+              <p style={{ color: '#888', fontSize: '0.8rem', margin: '0.4rem 0 0 0' }}>Real-time cryptographic breakdown</p>
            </div>
            
-           <div style={{ overflowY: 'auto', flex: 1, padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+           <div style={{ padding: '1rem', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
               {flowData.map((node, i) => {
                  const isActive = step === i;
                  const isDone = step > i;
 
                  return (
-                    <div 
-                       key={`accord-${i}`} 
-                       onClick={() => handleManual(i)}
-                       style={{ background: isActive ? '#0A0A0A' : 'transparent', border: isActive ? `1px solid #444` : '1px solid transparent', borderRadius: '8px', padding: '1rem', cursor: 'pointer', transition: 'all 0.2s', position: 'relative', overflow: 'hidden' }}
-                    >
-                       {/* Active Sidebar Indicator */}
-                       {isActive && <motion.div layoutId="activeIndicator" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '3px', background: '#fff' }} />}
-
+                    <motion.div layout key={`accord-${i}`} style={{ background: isActive ? `linear-gradient(135deg, ${node.color}15 0%, rgba(20,20,20,0.9) 100%)` : 'rgba(255,255,255,0.02)', border: isActive ? `1px solid ${node.color}40` : '1px solid rgba(255,255,255,0.05)', borderRadius: '16px', overflow: 'hidden', padding: '1.2rem', transition: 'all 0.3s ease', boxShadow: isActive ? `0 10px 30px rgba(0,0,0,0.5)` : 'none' }}>
+                       
                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                          {isDone ? <CheckCircle2 size={16} color="#888" /> : isActive ? <motion.div animate={{ opacity: [1, 0.4, 1] }} transition={{ repeat: Infinity, duration: 1.5 }}><Circle size={14} color="#fff" fill="#fff" /></motion.div> : <Circle size={16} color="#333" />}
-                          <span style={{ color: isActive ? '#fff' : '#888', fontWeight: 500, fontSize: '0.9rem' }}>{node.title}</span>
+                          {isDone ? <CheckCircle2 size={20} color="#10B981" /> : isActive ? <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ repeat: Infinity, duration: 2 }}><Circle size={20} color={node.color} fill={node.color} fillOpacity="0.3" /></motion.div> : <Circle size={20} color="#444" />}
+                          <span style={{ color: isActive ? '#fff' : (isDone ? '#bbb' : '#777'), fontWeight: isActive ? 700 : 500, fontSize: '0.95rem' }}>{node.title}</span>
                        </div>
 
                        <AnimatePresence>
                           {isActive && (
-                             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} style={{ overflow: 'hidden', paddingLeft: '1.8rem' }}>
-                                <p style={{ color: '#aaa', fontSize: '0.85rem', lineHeight: 1.6, marginTop: '0.8rem', marginBottom: '1rem' }}>
-                                   {node.explanation}
-                                </p>
-                                <div style={{ background: '#000', border: '1px solid #333', borderRadius: '6px', padding: '1rem', fontFamily: 'monospace', fontSize: '0.75rem', color: '#EDEDED', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>
-                                   {node.codeLog}
+                             <motion.div 
+                                initial={{ height: 0, opacity: 0, marginTop: 0 }}
+                                animate={{ height: 'auto', opacity: 1, marginTop: '1.2rem' }}
+                                transition={{ delay: i > 0 ? 1.0 : 0, duration: 0.4 }}
+                                exit={{ height: 0, opacity: 0, marginTop: 0 }}
+                                style={{ overflow: 'hidden' }}
+                             >
+                                <div style={{ borderLeft: `2px solid ${node.color}`, paddingLeft: '1rem', marginBottom: '1rem' }}>
+                                   <p style={{ color: '#ccc', fontSize: '0.85rem', lineHeight: 1.6, margin: 0 }}>
+                                      {node.explanation}
+                                   </p>
+                                </div>
+                                <div style={{ background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '8px', padding: '0.8rem', boxShadow: 'inset 0 2px 10px rgba(0,0,0,0.5)' }}>
+                                   <div style={{ fontSize: '0.65rem', color: '#666', textTransform: 'uppercase', marginBottom: '0.4rem', fontWeight: 800, letterSpacing: '0.05em' }}>Operation Status</div>
+                                   <div style={{ color: node.color, fontSize: '0.8rem', fontFamily: 'monospace', fontWeight: 600 }}>✔ Encrypted calculation</div>
                                 </div>
                              </motion.div>
                           )}
                        </AnimatePresence>
-                    </div>
+
+                    </motion.div>
                  );
               })}
            </div>
         </div>
 
       </div>
-      <style dangerouslySetInnerHTML={{__html: ` .spin { animation: spin 2s linear infinite; } @keyframes spin { 100% { transform: rotate(360deg); } } `}} />
+      <style dangerouslySetInnerHTML={{__html: ` .spin { animation: spin 1s linear infinite; } @keyframes spin { 100% { transform: rotate(360deg); } } `}} />
     </div>
   );
 }
